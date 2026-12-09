@@ -1,0 +1,29 @@
+# Python and local tooling
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.DS_Store
+.vscode/
+.env
+.env.*
+*.log
+
+# Data, weights, and generated research artifacts
+/data/
+/exports/
+/experiments/runs/
+/experiments/results/
+/experiments/overnight/
+/experiments/preflight_*.json
+*.pt
+*.pth
+*.npz
+*.joblib
+
+# Course materials
+/presentation/
+/demo/
+/report/
+/报告模板/

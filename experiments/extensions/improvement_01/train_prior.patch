@@ -1,0 +1,73 @@
+--- src/obc_lt/models/training.py
++++ src/obc_lt/models/training.py
+@@ -1,5 +1,6 @@
+ """Validation-selected training; atomic epoch checkpoints and deterministic resume."""
+ import csv
++import hashlib
+ import json
+ import os
+ import random
+@@ -13,6 +14,13 @@
+ from obc_lt.data.dataset import CharacterDataset, make_loader
+ from obc_lt.models.resnet import ResNetClassifier, restore_checkpoint
+ from obc_lt.evaluation.metrics import classification_metrics
++
++
++TRAIN_STRENGTHS = (0.25, 0.5, 0.75, 1.0)
++
++
++def prior_loss(logits, labels, shift):
++    return torch.nn.functional.cross_entropy(logits + shift, labels)
+ 
+ 
+ def seed_everything(seed):
+@@ -94,6 +102,12 @@
+             protocol=json.loads(Path('experiments/overnight/protocol.json').read_text())
+             if cfg!=protocol['config'] or env['source_hashes']!=protocol['source_hashes']: raise ValueError('Frozen protocol/code changed')
+             env['protocol_hash']=protocol['protocol_hash']
++        if resume:
++            original = json.loads((out/'env.json').read_text())
++            for key in ('source_hashes','weight_sha256','torch_version','cuda_version',
++                        'gpu','CUBLAS_WORKSPACE_CONFIG'):
++                if original.get(key, env[key]) != env[key]:
++                    raise ValueError('Resume provenance changed: ' + key)
+         save_json(out/'env.json',env)
+         size=cfg['image_size']; batch=cfg['batch_size']; workers=cfg.get('workers',0)
+         trainset=CharacterDataset(cfg['raw_dir'],split_path,'train',size,augment=True)
+@@ -101,6 +115,18 @@
+         valloader=make_loader(valset,batch,train_seed,False,workers)
+         model=ResNetClassifier(nclasses,cfg['architecture'],cfg['pretrained']).to(device)
+         initial=model.classifier.weight.detach().clone()
++        initial_hash=hashlib.sha256()
++        for name, tensor in model.state_dict().items():
++            initial_hash.update(name.encode('utf-8'))
++            initial_hash.update(tensor.detach().cpu().numpy().tobytes())
++        counts=np.bincount(frame.loc[frame.split=='train','label'], minlength=nclasses)
++        tau=float(cfg['train_logit_tau'])
++        if np.any(counts<=0) or tau not in TRAIN_STRENGTHS:
++            raise ValueError('Invalid training counts or loss strength')
++        shift=torch.as_tensor(tau*np.log(counts/counts.sum()),device=device,dtype=torch.float32)
++        env.update(initial_state_sha256=initial_hash.hexdigest(),train_logit_tau=tau,
++                   train_prior_counts=counts.tolist())
++        save_json(out/'env.json',env)
+         optimizer=torch.optim.AdamW(model.parameters(),lr=cfg['learning_rate'],weight_decay=cfg['weight_decay'])
+         best=-1.0; logs=[]; first=1
+         if resume and (out/'last.pt').exists():
+@@ -122,7 +148,7 @@
+             for step,(x,y,_) in enumerate(trainloader,1):
+                 x,y=x.to(device),y.to(device)
+                 optimizer.zero_grad(set_to_none=True)
+-                z,_=model(x); loss=torch.nn.functional.cross_entropy(z,y)
++                z,_=model(x); loss=prior_loss(z,y,shift)
+                 if not torch.isfinite(loss): raise ValueError('Non-finite training loss')
+                 loss.backward(); optimizer.step()
+                 loss_sum+=loss.item()*len(y); seen+=len(y)
+@@ -153,7 +179,7 @@
+             return out
+         restored,checkpoint=restore_checkpoint(out/'best.pt',device)
+         (out/'outputs').mkdir(exist_ok=True)
+-        names=['train','val']+(['test'] if cfg.get('export_test',False) else [])
++        names=['val']
+         checks={}
+         for name in names:
+             dataset=CharacterDataset(cfg['raw_dir'],split_path,name,size,augment=False)

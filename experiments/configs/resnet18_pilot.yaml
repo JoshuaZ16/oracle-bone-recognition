@@ -1,0 +1,16 @@
+# 短程候选配置；GPU 实测后才能确定正式设置。
+purpose: gpu_pilot_not_formal
+raw_dir: data/raw/HUST-OBC
+split_template: data/meta/splits/split_s{split_seed}/split.csv
+architecture: resnet18
+pretrained: true
+image_size: 96
+batch_size: 64
+epochs: 2
+learning_rate: 0.0003
+weight_decay: 0.0001
+device: cuda
+workers: 4
+cpu_threads: 4
+# pilot 只导出 train/val，正式设置固定前不触碰正式测试集。
+export_test: false

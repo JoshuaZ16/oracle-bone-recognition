@@ -1,0 +1,28 @@
+protocol: obc-glyph-rerank-followup-v1
+decision_date: '2026-11-29'
+decision: project_owner_after_reviewing_pilot
+pilot_selected_weight: 0
+fixed_followup_weight: 8
+matrix:
+  split_seeds: [42, 43, 44]
+  training_seeds: [0, 1, 2]
+methods:
+  A: {weight: 0, descriptor: none}
+  B: {weight: 8, descriptor: spatial_hog}
+  C: {weight: 8, descriptor: spatial_mean_of_raw_hog}
+candidate_count: 5
+candidates: main_study_validation_selected_prior
+prototype: unit_descriptors_then_equal_duplicate_group_means_from_split_train_then_unit_prototype
+scoring: prior_corrected_score_plus_weight_times_cosine
+tie_rule: retain_original_candidate_order
+zero_vector_rule: keep_original_order_for_any_zero_query_or_candidate_prototype
+evaluation:
+  scope: all_rows_of_each_partition
+  tail_max_train_images: 20
+  head_min_train_images: 80
+  accuracy_delta: net_corrected_over_all_images
+  tail_recall: equally_weighted_per_class_recall
+  aggregation: average_seeds_within_split_then_equal_weight_splits
+  validation_performance_gate: false
+  test_protocol: same_protocol_followup_on_previous_main_study_test_partitions
+  historical_A_score_atol: 1.0e-12

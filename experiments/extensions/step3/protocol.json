@@ -1,0 +1,16 @@
+{
+  "development_split": 42,
+  "replication_splits": [43, 44],
+  "train_seed": 0,
+  "accuracy_budget_pp": 0.20,
+  "global_tau_grid": [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 8],
+  "weak_tau": 0.75,
+  "gate_max_tau": 2.0,
+  "budget_selection": "Among points within the exact image-count budget, maximize exact macro tail recall, then number correct. Further ties prefer smaller tau, then smaller margin.",
+  "tail_selection": "Among points meeting the exact macro tail recall target, maximize number correct, then macro tail recall. Further ties prefer smaller tau, then smaller margin. A gap is reported for infeasible candidates.",
+  "gate_selection": "On s42 only, use prediction-changing endpoints and retain genuinely gated decisions. For the budget point, choose absolute tau and raw logit-gap cutoff in the fixed main range. For the formal-tail point, use the run's historical formal tau and fit only the gap cutoff. Transfer the two cutoffs without modification and keep the budget tau fixed.",
+  "head_selection": "Examine the one Step 2 balanced linear head without distillation. Refit on each split's original train features with the Step 2 hyperparameters and deterministic seed, selecting the earliest epoch with highest validation BA.",
+  "replication_rule": "Advance a candidate if it improves the s42 budget point lexicographically or meets the formal recall target with strictly higher accuracy than its global comparator. If the gate advances but neither gate variant repeats its improvement on both replication splits, also examine the balanced head as the prespecified secondary branch. Its findings are exploratory when it misses both s42 advancement criteria.",
+  "test_rule": "Evaluate the advanced rules and any triggered secondary branch as frozen validation configurations on identical test arrays. Include raw, historical formal, fixed weak and validation budget-best global in every run. Compare each active rule to the global point matched on validation tail recall, to validation budget-best global and to formal. Report actual test differences and budget use without searching the test grid.",
+  "diversity_matching": "Tail classes matched by exact training images, dominant train source and validation images. Compare each training image from a distinct group versus any repeated group. For each split report minimum 5 classes per arm, and a sensitivity at 2 classes per arm, weighting each stratum by its smaller arm. Use train/validation metadata for matching and report performance and support on the frozen test runs."
+}

@@ -1,0 +1,15 @@
+purpose: local_integration_fixture_only
+raw_dir: data/raw/HUST-OBC
+split_template: data/meta/smoke/split.csv
+architecture: resnet18
+pretrained: true
+image_size: 64
+batch_size: 6
+epochs: 1
+learning_rate: 0.0003
+weight_decay: 0.0001
+device: cpu
+workers: 0
+cpu_threads: 4
+# 这里的 test 是从主训练集制作的集成测试样例，不是正式测试集。
+export_test: true

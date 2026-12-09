@@ -1,0 +1,14 @@
+architecture: resnet18
+batch_size: 64
+cpu_threads: 4
+device: cuda
+epochs: 60
+export_test: true
+image_size: 96
+learning_rate: 0.0003
+pretrained: true
+purpose: formal
+raw_dir: data/raw/HUST-OBC
+split_template: data/meta/splits/split_s{split_seed}/split.csv
+weight_decay: 0.0001
+workers: 4

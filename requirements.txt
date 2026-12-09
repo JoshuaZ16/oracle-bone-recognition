@@ -1,0 +1,16 @@
+# 版本暂不固定：云端环境待定，确定后再锁定
+torch
+torchvision
+# Python 3.9 / Apple Silicon: verified BLAS backend; see docs/stages/04-local-baseline.md
+numpy==1.26.4
+pandas
+scikit-learn
+scikit-image
+Pillow
+imagehash
+PyYAML
+matplotlib
+tqdm
+pytest
+
+scipy>=1.9
